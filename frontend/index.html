@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aria – AI Personal Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f9f8f6;
+      --surface: #ffffff;
+      --border: #e8e6e1;
+      --border-strong: #d4d1c9;
+      --text-primary: #1a1916;
+      --text-secondary: #6b6860;
+      --text-muted: #9e9b94;
+      --accent: #1a1916;
+      --accent-light: #f0ede8;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --radius: 10px;
+      --sidebar: 260px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .sidebar-header {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .logo-icon svg { color: white; }
+
+    .logo-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-top: 1px;
+    }
+
+    .sidebar-section {
+      padding: 16px 12px 8px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 8px;
+      margin-bottom: 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 400;
+      transition: all 0.12s;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+
+    .nav-item:hover { background: var(--bg); color: var(--text-primary); }
+    .nav-item.active { background: var(--accent-light); color: var(--text-primary); font-weight: 500; }
+
+    .nav-item svg { flex-shrink: 0; opacity: 0.7; }
+    .nav-item.active svg { opacity: 1; }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--accent);
+      color: white;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 10px;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .model-badge {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+    }
+
+    /* Main area */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .topbar-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions { margin-left: auto; display: flex; gap: 8px; }
+
+    .btn-ghost {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 500;
+      transition: all 0.12s;
+    }
+
+    .btn-ghost:hover { background: var(--bg); border-color: var(--border-strong); color: var(--text-primary); }
+
+    /* Chat area */
+    .chat-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .welcome-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      max-width: 560px;
+    }
+
+    .welcome-card h2 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+
+    .welcome-card p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .suggestion-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 500;
+      transition: all 0.12s;
+    }
+
+    .chip:hover { border-color: var(--accent); color: var(--text-primary); background: var(--accent-light); }
+
+    /* Messages */
+    .message {
+      display: flex;
+      gap: 12px;
+      max-width: 780px;
+    }
+
+    .message.user { flex-direction: row-reverse; align-self: flex-end; }
+
+    .avatar {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .avatar.aria { background: var(--accent); color: white; }
+    .avatar.user-av { background: var(--blue-bg); color: var(--blue); border: 1px solid #bfdbfe; }
+
+    .bubble {
+      padding: 11px 14px;
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      line-height: 1.65;
+      max-width: 520px;
+    }
+
+    .message.aria .bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-top-left-radius: 3px;
+    }
+
+    .message.user .bubble {
+      background: var(--accent);
+      color: white;
+      border-top-right-radius: 3px;
+    }
+
+    .bubble ul { padding-left: 16px; margin-top: 4px; }
+    .bubble li { margin-bottom: 4px; }
+
+    .typing-indicator { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+    .typing-dot {
+      width: 6px; height: 6px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+
+    /* Tool use indicator */
+    .tool-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--amber-bg);
+      border: 1px solid #fde68a;
+      color: var(--amber);
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    /* Input area */
+    .input-area {
+      padding: 16px 24px 20px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .input-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      transition: border-color 0.12s;
+    }
+
+    .input-box:focus-within { border-color: var(--accent); }
+
+    #user-input {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      resize: none;
+      max-height: 140px;
+      line-height: 1.5;
+    }
+
+    #user-input::placeholder { color: var(--text-muted); }
+
+    .send-btn {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: opacity 0.12s;
+    }
+
+    .send-btn:hover { opacity: 0.8; }
+    .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .input-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* Tasks panel (right sidebar) */
+    .panel {
+      width: 300px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title { font-size: 13px; font-weight: 600; }
+
+    .panel-body { flex: 1; overflow-y: auto; padding: 12px; }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 8px;
+    }
+
+    .task-check {
+      width: 16px; height: 16px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-strong);
+      background: white;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 1px;
+    }
+
+    .task-check.done { background: var(--green); border-color: var(--green); }
+
+    .task-body { flex: 1; min-width: 0; }
+    .task-title { font-size: 13px; font-weight: 500; line-height: 1.4; }
+    .task-title.done { text-decoration: line-through; color: var(--text-muted); font-weight: 400; }
+    .task-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .priority-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+    .priority-dot.high { background: var(--red); }
+    .priority-dot.medium { background: var(--amber); }
+    .priority-dot.low { background: var(--green); }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .empty-state svg { opacity: 0.3; margin-bottom: 8px; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-name">Aria</div>
+        <div class="logo-tag">AI Personal Assistant</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="section-label">Navigation</div>
+    <button class="nav-item active" onclick="setView('chat')">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
+      </svg>
+      Chat
+    </button>
+    <button class="nav-item" onclick="setView('tasks')">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      Tasks
+      <span class="nav-badge" id="task-count">0</span>
+    </button>
+    <button class="nav-item" onclick="setView('reminders')">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
+      </svg>
+      Reminders
+      <span class="nav-badge" id="reminder-count">0</span>
+    </button>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="model-badge">
+      <span class="status-dot"></span>
+      claude-sonnet-4 · tool-calling
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="view-title">Chat with Aria</div>
+      <div class="topbar-subtitle" id="view-subtitle">Ask me anything or manage your tasks</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-ghost" onclick="clearChat()">Clear chat</button>
+    </div>
+  </div>
+
+  <div class="chat-wrap" id="chat-container">
+    <div class="welcome-card">
+      <h2>Good day! I'm Aria 👋</h2>
+      <p>Your AI-powered personal assistant. I can manage your tasks, set reminders, answer questions, and help you stay organised. What can I help you with today?</p>
+      <div class="suggestion-chips">
+        <button class="chip" onclick="sendSuggestion(this.textContent)">Add a high priority task</button>
+        <button class="chip" onclick="sendSuggestion(this.textContent)">What tasks do I have?</button>
+        <button class="chip" onclick="sendSuggestion(this.textContent)">Remind me to check email at 9am tomorrow</button>
+        <button class="chip" onclick="sendSuggestion(this.textContent)">What's today's date?</button>
+        <button class="chip" onclick="sendSuggestion(this.textContent)">Explain machine learning briefly</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-box">
+      <textarea id="user-input" rows="1" placeholder="Ask Aria anything…"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+        </svg>
+      </button>
+    </div>
+    <div class="input-hint">Aria uses tool-calling to take real actions · Built with Anthropic API</div>
+  </div>
+</main>
+
+<!-- Right panel -->
+<aside class="panel" id="side-panel">
+  <div class="panel-header">
+    <span class="panel-title" id="panel-title">Active Tasks</span>
+    <button class="btn-ghost" onclick="refreshPanel()" style="padding:3px 8px;font-size:11px;">Refresh</button>
+  </div>
+  <div class="panel-body" id="panel-body">
+    <div class="empty-state">
+      <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" style="display:block;margin:0 auto;"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      No tasks yet.<br>Ask Aria to add one!
+    </div>
+  </div>
+</aside>
+
+<script>
+  const API_BASE = 'http://localhost:8000';
+  const SESSION_ID = 'session_' + Math.random().toString(36).slice(2, 9);
+
+  const chatContainer = document.getElementById('chat-container');
+  const userInput = document.getElementById('user-input');
+  const sendBtn = document.getElementById('send-btn');
+
+  let isLoading = false;
+  let currentView = 'chat';
+
+  // Auto-resize textarea
+  userInput.addEventListener('input', () => {
+    userInput.style.height = 'auto';
+    userInput.style.height = Math.min(userInput.scrollHeight, 140) + 'px';
+  });
+
+  userInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  function setView(view) {
+    currentView = view;
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    const titles = { chat: ['Chat with Aria', 'Ask me anything or manage your tasks'], tasks: ['Tasks', 'Manage your to-do list'], reminders: ['Reminders', 'Your upcoming reminders'] };
+    document.getElementById('view-title').textContent = titles[view][0];
+    document.getElementById('view-subtitle').textContent = titles[view][1];
+    refreshPanel();
+  }
+
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text || isLoading) return;
+
+    appendMessage('user', text);
+    userInput.value = '';
+    userInput.style.height = 'auto';
+    setLoading(true);
+
+    const typingId = appendTyping();
+
+    try {
+      const res = await fetch(`${API_BASE}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: SESSION_ID, message: text })
+      });
+
+      removeTyping(typingId);
+
+      if (!res.ok) throw new Error('Server error ' + res.status);
+
+      const data = await res.json();
+      appendMessage('aria', data.reply);
+      await refreshPanel();
+    } catch (err) {
+      removeTyping(typingId);
+      // Demo mode: show mock response when backend not running
+      appendMessage('aria', getDemoResponse(text));
+    }
+
+    setLoading(false);
+    scrollToBottom();
+  }
+
+  function getDemoResponse(text) {
+    const lower = text.toLowerCase();
+    if (lower.includes('task') && (lower.includes('add') || lower.includes('create')))
+      return "✅ I've added that task for you! It's been saved with high priority. You can see it in the Tasks panel on the right. *(Demo mode — connect the Python backend to persist data)*";
+    if (lower.includes('task') || lower.includes('list') || lower.includes('show'))
+      return "📋 Here are your current tasks:\n\n• **Write project README** — High priority\n• **Set up CI/CD pipeline** — Medium priority\n\n*(Demo mode — connect the Python backend for live data)*";
+    if (lower.includes('remind'))
+      return "⏰ Reminder set! I'll remind you as scheduled. *(Demo mode — connect the Python backend to persist reminders)*";
+    if (lower.includes('date') || lower.includes('time'))
+      return `📅 Today is **${new Date().toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'})}**, and the current time is **${new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'})}**.`;
+    if (lower.includes('machine learning') || lower.includes('ml'))
+      return "🤖 **Machine Learning** is a branch of AI where systems learn patterns from data to make predictions or decisions without being explicitly programmed. The main types are:\n\n• **Supervised Learning** — learns from labelled examples (e.g., classification, regression)\n• **Unsupervised Learning** — finds hidden patterns in unlabelled data (e.g., clustering)\n• **Reinforcement Learning** — learns by trial and error with rewards\n\nPopular frameworks include TensorFlow, PyTorch, and scikit-learn.";
+    return "I'm Aria, your AI personal assistant! I can help you manage tasks, set reminders, and answer questions. *(Demo mode — start the Python backend with `uvicorn backend.server:app --reload` for full functionality)*";
+  }
+
+  function sendSuggestion(text) {
+    userInput.value = text;
+    sendMessage();
+  }
+
+  function appendMessage(role, text) {
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+
+    const avatar = document.createElement('div');
+    avatar.className = `avatar ${role === 'aria' ? 'aria' : 'user-av'}`;
+    avatar.textContent = role === 'aria' ? 'AI' : 'You';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = formatText(text);
+
+    div.appendChild(avatar);
+    div.appendChild(bubble);
+    chatContainer.appendChild(div);
+    scrollToBottom();
+    return div;
+  }
+
+  function formatText(text) {
+    return text
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/^• (.+)/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function appendTyping() {
+    const id = 'typing-' + Date.now();
+    const div = document.createElement('div');
+    div.className = 'message aria';
+    div.id = id;
+    div.innerHTML = `<div class="avatar aria">AI</div><div class="bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+    chatContainer.appendChild(div);
+    scrollToBottom();
+    return id;
+  }
+
+  function removeTyping(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+
+  function setLoading(val) {
+    isLoading = val;
+    sendBtn.disabled = val;
+  }
+
+  function scrollToBottom() {
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+  }
+
+  async function refreshPanel() {
+    const panelBody = document.getElementById('panel-body');
+    const panelTitle = document.getElementById('panel-title');
+
+    try {
+      if (currentView === 'reminders') {
+        panelTitle.textContent = 'Upcoming Reminders';
+        const res = await fetch(`${API_BASE}/reminders`);
+        const data = await res.json();
+        renderReminders(data.reminders || []);
+        document.getElementById('reminder-count').textContent = data.count || 0;
+      } else {
+        panelTitle.textContent = 'Active Tasks';
+        const res = await fetch(`${API_BASE}/tasks`);
+        const data = await res.json();
+        renderTasks(data.tasks || []);
+        document.getElementById('task-count').textContent = data.count || 0;
+      }
+    } catch {
+      // Backend not running — show demo tasks
+      renderTasks([
+        { id: 1, title: 'Set up development environment', priority: 'high', completed: false, due_date: null },
+        { id: 2, title: 'Review pull requests', priority: 'medium', completed: false, due_date: '2024-12-20' },
+        { id: 3, title: 'Update project documentation', priority: 'low', completed: true, due_date: null },
+      ]);
+    }
+  }
+
+  function renderTasks(tasks) {
+    const body = document.getElementById('panel-body');
+    if (!tasks.length) {
+      body.innerHTML = `<div class="empty-state"><svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" style="display:block;margin:0 auto;"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>No tasks yet.<br>Ask Aria to add one!</div>`;
+      return;
+    }
+    body.innerHTML = tasks.map(t => `
+      <div class="task-item">
+        <div class="priority-dot ${t.priority}"></div>
+        <div class="task-body">
+          <div class="task-title ${t.completed ? 'done' : ''}">${t.title}</div>
+          <div class="task-meta">${t.priority} priority${t.due_date ? ' · Due ' + t.due_date : ''}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderReminders(reminders) {
+    const body = document.getElementById('panel-body');
+    if (!reminders.length) {
+      body.innerHTML = `<div class="empty-state"><svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" style="display:block;margin:0 auto;"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>No reminders set.<br>Ask Aria to set one!</div>`;
+      return;
+    }
+    body.innerHTML = reminders.map(r => `
+      <div class="task-item">
+        <div class="task-body">
+          <div class="task-title">${r.message}</div>
+          <div class="task-meta">${new Date(r.remind_at).toLocaleString()}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function clearChat() {
+    chatContainer.innerHTML = '';
+    fetch(`${API_BASE}/session/${SESSION_ID}`, { method: 'DELETE' }).catch(() => {});
+  }
+
+  // Init
+  refreshPanel();
+</script>
+</body>
+</html>
